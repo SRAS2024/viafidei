@@ -1,7 +1,7 @@
 import { type NextRequest } from "next/server";
 import { z } from "zod";
-import { Prisma } from "@prisma/client";
-import { prisma } from "@/lib/db/client";
+import { deleteMember } from "@/lib/accounts/delete-member";
+import { memberActor } from "@/lib/accounts/member-actions";
 import { verifyAdminCredentials } from "@/lib/auth/admin";
 import { writeAudit } from "@/lib/audit";
 import { jsonError, jsonOk, readJsonBody, tooManyRequests } from "@/lib/http";
@@ -9,7 +9,6 @@ import { logger, REQUEST_ID_HEADER } from "@/lib/observability";
 import { rateLimit, RATE_POLICIES } from "@/lib/security/rate-limit";
 import { getClientIp } from "@/lib/security/request";
 import { gateAdminApiCall } from "@/lib/security/admin-gate";
-import { eraseAccountRecords } from "@/lib/auth/account";
 
 const deleteSchema = z.object({
   // The admin re-types their password in the confirmation dialog. This
@@ -28,7 +27,8 @@ const deleteSchema = z.object({
  * UserSaved*, PasswordResetToken, EmailVerificationToken). The Prisma
  * schema declares `onDelete: Cascade` on each child relation, and the
  * delete runs through `eraseAccountRecords` in one transaction, exactly as a
- * member's own deletion does.
+ * member's own deletion does (src/lib/accounts/delete-member.ts, which the console's
+ * own form uses too).
  *
  * Guardrails:
  *   - Caller must already be a signed-in admin (`requireAdmin`).
@@ -73,62 +73,31 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
   }
 
   const requestId = req.headers.get(REQUEST_ID_HEADER) ?? undefined;
-  const target = await prisma.user.findUnique({
-    where: { id: id },
-    select: {
-      id: true,
-      email: true,
-      role: true,
-      profile: { select: { avatarMediaId: true } },
-    },
-  });
-  if (!target) return jsonError("not_found");
-  if (target.role === "ADMIN") {
-    // Defense-in-depth. There should be no ADMIN-role rows because
-    // admin auth uses env vars; if one exists it's likely a seed or
-    // misconfiguration and deleting it through the user-management UI
-    // would be confusing.
-    logger.warn("admin.user_account.delete_refused_admin_role", {
-      actor: admin.username,
-      targetUserId: target.id,
-    });
-    return jsonError("forbidden", { message: "cannot_delete_admin" });
-  }
-
+  let outcome: Awaited<ReturnType<typeof deleteMember>>;
   try {
-    // The same erase as a member's own deletion (src/lib/auth/account.ts): cascading
-    // deletes wipe Profile, Session, JournalEntry, Goal, Milestone, every UserSaved*,
-    // PasswordResetToken and EmailVerificationToken (`onDelete: Cascade`); the audit
-    // log loses the member's name, address and connection details; the Agreement
-    // records and opt-outs are marked deleted for the 5-year clock (section 37); and
-    // their support tickets are erased.
-    await prisma.$transaction(async (tx) =>
-      eraseAccountRecords(tx, {
-        id: target.id,
-        email: target.email,
-        avatarMediaId: target.profile?.avatarMediaId ?? null,
-      }),
-    );
+    outcome = await deleteMember({ userId: id, by: memberActor(admin) });
   } catch (error) {
-    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2025") {
-      // Concurrent delete — already gone. Treat as success so the
-      // admin UI doesn't show a misleading error.
-      return jsonOk({ deleted: true, id: target.id });
-    }
-    const message = error instanceof Error ? error.message : "unknown_error";
     logger.error("admin.user_account.delete_failed", {
       actor: admin.username,
-      targetUserId: target.id,
+      targetUserId: id,
       requestId,
-      message,
+      message: error instanceof Error ? error.message : "unknown_error",
     });
     return jsonError("server_error");
+  }
+  if (outcome === "missing") return jsonError("not_found");
+  if (outcome === "admin_role") {
+    logger.warn("admin.user_account.delete_refused_admin_role", {
+      actor: admin.username,
+      targetUserId: id,
+    });
+    return jsonError("forbidden", { message: "cannot_delete_admin" });
   }
 
   await writeAudit({
     action: "admin.user_account.deleted",
     entityType: "User",
-    entityId: target.id,
+    entityId: id,
     actorUsername: admin.username,
     ipAddress: ip,
     userAgent: req.headers.get("user-agent"),
@@ -138,8 +107,8 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
   });
   logger.info("admin.user_account.deleted", {
     actor: admin.username,
-    targetUserId: target.id,
+    targetUserId: id,
     requestId,
   });
-  return jsonOk({ deleted: true, id: target.id });
+  return jsonOk({ deleted: true, id });
 }

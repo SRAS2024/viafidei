@@ -5,6 +5,7 @@ import { takeOrRefuse } from "@/lib/api-v1/limits";
 import { photoOrigin, photoUrlFor } from "@/lib/api-v1/photo";
 import { recordMemberSignIn } from "@/lib/accounts/sign-ins";
 import { authenticate } from "@/lib/auth";
+import { accountHeldMessage } from "@/lib/auth/account-held";
 import { createAppSession } from "@/lib/auth/app-session";
 import { agreementForMe } from "@/lib/api-v1/agreement";
 import { AccountGoneError } from "@/lib/db/member";
@@ -15,6 +16,7 @@ import {
   signInGate,
   type SignInDevice,
 } from "@/lib/auth/login-guard";
+import { createTranslator } from "@/lib/i18n/translator";
 import { privateKeyPart } from "@/lib/security/rate-limit";
 import { getEdgeClientIp } from "@/lib/security/request";
 
@@ -34,6 +36,12 @@ export const runtime = "nodejs";
  * `network_held` (many wrong passwords from this connection at any accounts: say for how
  * many minutes, and that a password reset, or another network such as mobile data, lets
  * the member in now).
+ *
+ * An account an admin has put on hold answers the right password with 403 `forbidden` and
+ * `held: true`; `message` is then the sentence to show, in the reader's language, with
+ * support's address. Its `reason` is `account_locked`, the one the apps to 1.5.1 know that
+ * says the account is held; they offer "Forgot password" with it, and the website's reset
+ * page ends on the same sentence.
  */
 export const POST = v1Route({ policy: null, cache: "none" }, async (ctx) => {
   const body = await readBody(ctx, LOGIN_BODY);
@@ -74,6 +82,12 @@ export const POST = v1Route({ policy: null, cache: "none" }, async (ctx) => {
     throw notRight();
   }
   await releaseSignInSlot(ip);
+  if (user.heldAt) {
+    throw new V1Error("forbidden", accountHeldMessage(createTranslator(ctx.locale)), {
+      reason: "account_locked",
+      held: true,
+    });
+  }
   await recordSignInSuccess(user.id, device);
   const { tokens, session } = await createAppSession(user.id, body.device).catch((error) => {
     // Deleted since the password was read: the address is nobody's now.

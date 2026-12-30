@@ -483,4 +483,24 @@ describe("/login", () => {
     await showLogin({ error: "account_locked" });
     expect(screen.getByRole("alert")).toHaveTextContent(EN["auth.error.accountLocked"]!);
   });
+
+  // An admin put the account on hold (src/lib/accounts/holds.ts). Nothing typed was wrong, so
+  // no field is marked: the sentence takes the focus and is read once, its address a link.
+  it("says an account is on hold in one sentence, with support's address to write to", async () => {
+    await keepFormFields("/login", { email: "emma@example.test" });
+    await showLogin({ error: "account_held" });
+    const said = document.querySelector<HTMLElement>(".vf-notice")!;
+    expect(said).toHaveTextContent(
+      /^This account is on hold: for help, write to support@averentium\.com\.$/,
+    );
+    expect(said).toHaveFocus();
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.getByRole("link", { name: "support@averentium.com" })).toHaveAttribute(
+      "href",
+      "mailto:support@averentium.com",
+    );
+    const email = screen.getByLabelText(EN["auth.email"]!);
+    expect(email).toHaveValue("emma@example.test");
+    expect(email).not.toHaveAttribute("aria-invalid");
+  });
 });

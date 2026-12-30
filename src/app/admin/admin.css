@@ -628,10 +628,91 @@ html[data-theme="dark"] .admin .admin__crucifix--light {
   white-space: nowrap;
 }
 
+/* A member's account: a note in a table cell, the box that says yes, a block under another. */
+.admin .admin-accounts__note {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.admin .admin-accounts__check {
+  min-height: 2.75rem;
+  align-items: center;
+  margin-top: 0.75rem;
+}
+
+.admin .admin-accounts__check input {
+  width: 1.15rem;
+  height: 1.15rem;
+  margin: 0;
+}
+
+.admin .admin-accounts__under {
+  margin-top: 1rem;
+}
+
+.admin .admin-accounts__stack {
+  display: grid;
+  gap: 1rem;
+}
+
+.admin .admin-accounts__pager {
+  align-items: center;
+}
+
+/* An address and an account ID are long: room for each on one line where there is any. */
+@media (min-width: 40rem) {
+  .admin .admin-accounts__wide {
+    grid-column: span 2;
+  }
+}
+
+/* Seven columns on a desk: headings and times take two lines, and an address breaks anywhere. */
+.admin .admin__table.admin-accounts__table th,
+.admin .admin__table.admin-accounts__table td {
+  padding-inline: 0.7rem;
+  white-space: normal;
+}
+
+.admin .admin-accounts__table td.admin-accounts__last {
+  min-width: 6rem;
+}
+
+.admin .admin-accounts__table td.admin-accounts__email {
+  min-width: 15rem;
+  max-width: 17rem;
+  overflow-wrap: anywhere;
+}
+
+.admin .admin-accounts__address {
+  display: block;
+  min-width: 13.5rem;
+  max-width: 15rem;
+  overflow-wrap: anywhere;
+}
+
+/* A link in these lists: a finger's height, in the room its line already has. */
+.admin .admin-accounts__link {
+  display: inline-block;
+  margin-block: -0.75rem;
+  padding-block: 0.75rem;
+}
+
+.admin h3 .admin-accounts__link {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.admin .admin__table th.admin__row-header.admin__when,
+.admin .admin-accounts__short {
+  white-space: nowrap;
+}
+
 /* ---- lists -------------------------------------------------------------- */
 
 /* A wide table scrolls inside itself; the page never scrolls sideways. */
 .admin .admin__scroll {
+  /* Holds the words for a screen reader in its cells, which would widen the page. */
+  position: relative;
   overflow-x: auto;
   border: 1px solid var(--hairline);
   border-radius: var(--radius);

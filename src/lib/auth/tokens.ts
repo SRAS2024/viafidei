@@ -144,8 +144,9 @@ export async function withdrawPasswordResetToken(rawToken: string): Promise<void
   }
 }
 
+/** `held`: an admin has the account on hold, so the new password opens nothing yet. */
 export type ConsumePasswordResetResult =
-  | { ok: true; userId: string }
+  | { ok: true; userId: string; held?: true }
   | { ok: false; reason: "not_found" | "expired" | "used" };
 
 export async function consumePasswordResetToken(
@@ -167,13 +168,13 @@ export async function consumePasswordResetToken(
   // replayed by a different actor), and revoke every session for the user:
   // website sign-ins (Session rows), app sign-ins (AppSession rows), and the
   // pre-change cookies, which the new credential version ends.
-  let email: unknown;
+  let account: { email?: unknown; heldAt?: Date | null } | undefined;
   try {
     const [updated] = await prisma.$transaction([
       prisma.user.update({
         where: { id: record.userId },
         data: { passwordHash, credentialVersion: generateRawToken() },
-        select: { email: true },
+        select: { email: true, heldAt: true },
       }),
       prisma.passwordResetToken.update({
         where: { id: record.id },
@@ -186,7 +187,7 @@ export async function consumePasswordResetToken(
       prisma.session.deleteMany({ where: { userId: record.userId } }),
       prisma.appSession.deleteMany({ where: { userId: record.userId } }),
     ]);
-    email = (updated as { email?: unknown } | undefined)?.email;
+    account = updated;
   } catch (error) {
     // The account was deleted in that moment, and its links with it.
     if (isRowGone(error)) return { ok: false, reason: "not_found" };
@@ -194,8 +195,8 @@ export async function consumePasswordResetToken(
   }
   // Proof of the mailbox ends any hold on the account after many wrong passwords
   // (login-guard.ts), so a member kept out by someone else's guessing gets back in.
-  if (typeof email === "string") await clearSignInFailures(email);
-  return { ok: true, userId: record.userId };
+  if (typeof account?.email === "string") await clearSignInFailures(account.email);
+  return { ok: true, userId: record.userId, ...(account?.heldAt ? { held: true } : {}) };
 }
 
 /** A verification link's token and the six-digit code sent with it (src/lib/auth/email-code.ts). */

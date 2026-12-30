@@ -69,6 +69,7 @@ export type PrismaMock = {
   appSession: Crud;
   knownSignInDevice: Crud;
   memberSignIn: Crud;
+  memberAction: Crud;
   contentSlugAlias: Crud;
   rateLimitBucket: {
     deleteMany: Mock;
@@ -136,6 +137,7 @@ export function createPrismaMock(): PrismaMock {
     appSession: createCrud(),
     knownSignInDevice: createCrud(),
     memberSignIn: createCrud(),
+    memberAction: createCrud(),
     contentSlugAlias: createCrud(),
     rateLimitBucket: {
       findUnique: vi.fn().mockResolvedValue(null),

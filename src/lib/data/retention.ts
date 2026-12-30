@@ -8,6 +8,7 @@
 import { prisma } from "../db/client";
 import { sweepSupport } from "../support/retention";
 import { pruneExpiredAppSessions } from "../auth/app-session";
+import { clearNotesOfDeletedAccounts } from "../accounts/member-actions";
 import { pruneOldSignIns } from "../accounts/sign-ins";
 import { KNOWN_DEVICE_TTL_MS } from "../auth/login-guard";
 import { purgeExpiredAgreementRecords } from "../legal/acceptance";
@@ -130,6 +131,7 @@ export async function markOrphanedLegalRecords(
 export async function runRetentionSweep(now: Date = new Date()) {
   const orphaned = await markOrphanedLegalRecords(now);
   const scrubbedAuditRows = await scrubAuditRowsOfDeletedAccounts();
+  const clearedAdminNotes = await clearNotesOfDeletedAccounts();
   const buildJobCutoff = new Date(now.getTime() - 30 * DAY_MS);
   const [
     expiredPasswordResetTokens,
@@ -194,6 +196,7 @@ export async function runRetentionSweep(now: Date = new Date()) {
     orphanedAgreementRecordsMarked: orphaned.agreementRecords,
     orphanedOptOutsMarked: orphaned.optOuts,
     scrubbedAuditRows,
+    clearedAdminNotes,
     expiredPasswordResetTokens: expiredPasswordResetTokens.count,
     expiredEmailVerificationTokens: expiredEmailVerificationTokens.count,
     expiredSessions: expiredSessions.count,

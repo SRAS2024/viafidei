@@ -63,6 +63,8 @@ export const KEY_PURPOSE_LABELS = {
   "email-code": "viafidei/v1/email-verification-code",
   /** Signature in the address of a member's profile photo for the apps (api-v1/photo). */
   "profile-photo-url": "viafidei/v1/profile-photo-url",
+  /** AES-256-GCM over what an admin searched for, in the results' address (admin/search-token). */
+  "admin-search": "viafidei/v1/admin-search",
 } as const;
 
 export type KeyPurpose = keyof typeof KEY_PURPOSE_LABELS;

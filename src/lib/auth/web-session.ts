@@ -16,7 +16,8 @@ import type { SessionData } from "./session";
  * sealed, so a browser can neither read nor forge it); the row holds only its SHA-256.
  * A cookie counts as signed in only while its row exists and has not expired, so
  * signing out, changing the password, resetting it, "sign out everywhere" and deleting
- * the account all end it at once, everywhere.
+ * the account all end it at once, everywhere. Nor does it count while an admin has the
+ * account on hold (src/lib/accounts/holds.ts).
  *
  * Cookies sealed before this change carry no `webSessionId`. They keep working (nobody
  * is signed out by the deploy) under the old rule, the account's credential version,
@@ -88,7 +89,7 @@ export async function userForSession(
     });
     if (!row || row.userId !== session.userId) return null;
     if (row.expiresAt.getTime() <= now.getTime()) return null;
-    if (row.user.role !== "USER") return null;
+    if (row.user.role !== "USER" || row.user.heldAt) return null;
     if (!row.lastSeenAt || now.getTime() - row.lastSeenAt.getTime() > TOUCH_EVERY_MS) {
       void Promise.resolve()
         .then(() => prisma.session.update({ where: { id: row.id }, data: { lastSeenAt: now } }))
@@ -97,7 +98,7 @@ export async function userForSession(
     return row.user;
   }
   const user = await prisma.user.findUnique({ where: { id: session.userId } });
-  if (!user || !legacyCookieCurrent(session, user)) return null;
+  if (!user || user.heldAt || !legacyCookieCurrent(session, user)) return null;
   return user;
 }
 

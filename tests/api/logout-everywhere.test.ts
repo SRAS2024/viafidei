@@ -8,7 +8,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { NextRequest } from "next/server";
 
 import { createCookieJar, type FakeCookieJar } from "../helpers/cookies-mock";
-import { prismaMock, resetPrismaMock } from "../helpers/prisma-mock";
+import { prismaMock, resetPrismaMock, runMemberTransactions } from "../helpers/prisma-mock";
 
 let cookieJar: FakeCookieJar;
 const rateLimitMock = vi.fn();
@@ -69,7 +69,9 @@ beforeEach(() => {
   resetPrismaMock();
   cookieJar = createCookieJar(PREFERENCES);
   rateLimitMock.mockReset().mockResolvedValue({ ok: true, remaining: 9, resetAt: 0 });
-  prismaMock.$transaction.mockResolvedValue([]);
+  runMemberTransactions();
+  prismaMock.session.deleteMany.mockResolvedValue({ count: 2 });
+  prismaMock.appSession.deleteMany.mockResolvedValue({ count: 1 });
 });
 
 describe("POST /api/account/logout-all", () => {
@@ -82,7 +84,6 @@ describe("POST /api/account/logout-all", () => {
 
     // One transaction: never some of the devices only.
     expect(prismaMock.$transaction).toHaveBeenCalledTimes(1);
-    expect((prismaMock.$transaction.mock.calls[0]![0] as unknown[]).length).toBe(3);
     expect(prismaMock.session.deleteMany).toHaveBeenCalledWith({ where: { userId: "u1" } });
     expect(prismaMock.appSession.deleteMany).toHaveBeenCalledWith({ where: { userId: "u1" } });
     // Cookies from before server-side sessions end by a new credential version.

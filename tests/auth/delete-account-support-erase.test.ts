@@ -17,6 +17,7 @@ const { events, tx, prismaStub } = vi.hoisted(() => {
   const tx = {
     adminAuditLog: { updateMany: op("audit.scrub"), create: op("audit.deleted", {}) },
     user: { delete: op("user.delete", {}) },
+    memberAction: { updateMany: op("notes.clear") },
     agreementAcceptance: { updateMany: op("agreement.mark") },
     legalOptOut: { updateMany: op("optOut.mark") },
     profile: { count: op("profile.count", 0) },

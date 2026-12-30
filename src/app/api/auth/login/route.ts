@@ -4,6 +4,7 @@ import { agreementAcceptPath } from "@/lib/legal/web-gate";
 import { cookies } from "next/headers";
 import { recordMemberSignIn } from "@/lib/accounts/sign-ins";
 import { authenticate, loginSchema, getSession } from "@/lib/auth";
+import { ACCOUNT_HELD_PATH } from "@/lib/auth/account-held";
 import { clearKeptFields, keepFormFields } from "@/lib/auth/form-flash";
 import { safeNextPath } from "@/lib/auth/safe-next";
 import { recordUserSignIn } from "@/lib/auth/session";
@@ -167,6 +168,9 @@ export async function POST(req: NextRequest) {
       ipAddress: ip,
       deviceCredential,
     });
+
+    // On hold: the right password still opens nothing. Said only here, after it was given.
+    if (user.heldAt) return await failed(ACCOUNT_HELD_PATH);
 
     await recordSignInSuccess(user.id, device);
     const session = await getSession();

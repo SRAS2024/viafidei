@@ -10,6 +10,8 @@ export function PasswordField({
   autoComplete,
   minLength,
   describedBy,
+  invalid,
+  shows = label.toLowerCase(),
 }: {
   id: string;
   name: string;
@@ -17,6 +19,10 @@ export function PasswordField({
   autoComplete: "current-password" | "new-password";
   minLength?: number;
   describedBy?: string;
+  /** The password was refused, and `describedBy` says so. */
+  invalid?: boolean;
+  /** What the Show button shows, when the label is a sentence and no name for it. */
+  shows?: string;
 }) {
   const [shown, setShown] = useState(false);
   return (
@@ -33,13 +39,14 @@ export function PasswordField({
           autoComplete={autoComplete}
           minLength={minLength}
           aria-describedby={describedBy}
+          aria-invalid={invalid ? true : undefined}
           required
           className="field"
         />
         <button
           type="button"
           className="btn btn--quiet"
-          aria-label={`${shown ? "Hide" : "Show"} ${label.toLowerCase()}`}
+          aria-label={`${shown ? "Hide" : "Show"} ${shows}`}
           onClick={() => setShown((value) => !value)}
         >
           {shown ? "Hide" : "Show"}

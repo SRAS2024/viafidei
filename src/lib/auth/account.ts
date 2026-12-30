@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 
 import { Prisma } from "@prisma/client";
 
+import { clearMemberActionNotes } from "../accounts/member-actions";
 import { prisma } from "../db/client";
 import { isRowGone } from "../db/errors";
 import { accountGone, AccountGoneError } from "../db/member";
@@ -73,14 +74,21 @@ export async function changePassword(input: {
  * device. An account deleted a moment before has no sign-ins left, which is no failure.
  */
 export async function endEverySignIn(userId: string): Promise<void> {
-  await prisma.$transaction([
-    prisma.user.updateMany({
-      where: { id: userId },
-      data: { credentialVersion: crypto.randomBytes(32).toString("base64url") },
-    }),
-    prisma.session.deleteMany({ where: { userId } }),
-    prisma.appSession.deleteMany({ where: { userId } }),
-  ]);
+  await prisma.$transaction((tx) => endSignInsWithin(tx, userId));
+}
+
+/** The same inside a transaction of the caller's. Returns how many devices were signed in. */
+export async function endSignInsWithin(
+  tx: Prisma.TransactionClient,
+  userId: string,
+): Promise<number> {
+  await tx.user.updateMany({
+    where: { id: userId },
+    data: { credentialVersion: crypto.randomBytes(32).toString("base64url") },
+  });
+  const website = await tx.session.deleteMany({ where: { userId } });
+  const apps = await tx.appSession.deleteMany({ where: { userId } });
+  return website.count + apps.count;
 }
 
 /**
@@ -88,7 +96,8 @@ export async function endEverySignIn(userId: string): Promise<void> {
  * member's own deletion (deleteAccount) and an admin's (DELETE /api/admin/users/:id), so
  * both keep the Agreement's promise (sections 37-38): the audit log keeps that something
  * happened but not who (name, address, connection details and the values recorded with
- * it removed); the User row goes with everything that cascades from it; the account's
+ * it removed); the User row goes with everything that cascades from it; the admins' notes
+ * on the account are cleared (src/lib/accounts/member-actions.ts); the account's
  * Agreement records and arbitration opt-outs are marked deleted, by id alone, so the
  * retention sweep purges them 5 years later; a profile photo nobody else uses is removed;
  * and their support conversations are erased. Returns how many of those there were.
@@ -116,6 +125,8 @@ export async function eraseAccountRecords(
     },
   });
   await tx.user.delete({ where: { id: user.id } });
+  // What admins did to the account stays by its id alone; their notes may name somebody.
+  await clearMemberActionNotes(tx, user.id);
   // Agreement records stay, by account id alone, for 5 years from now (section 37).
   await markAgreementRecordsAccountDeleted(user.id, tx);
   await markOptOutsAccountDeleted(user.id, tx);

@@ -34,7 +34,7 @@ export const ROLE_SUMMARY: Record<AdminRole, string> = {
     "Everything in the console, and the only one who can add, change, disable or delete admins.",
   ADMIN: "Everything in the console except Admin Users.",
   SUPPORT:
-    "The Dashboard, Accounts and Support. Can suspend an account but never delete one, and sees no money.",
+    "The Dashboard, Accounts and Support. Can put an account on hold but never delete one, and sees no money.",
 };
 
 /** Admin first, as the owner names them; the radio buttons on Add admin and Change role. */
@@ -66,12 +66,12 @@ export const PERMISSION_LABEL = {
   "search.use": "searching the console",
   "me.manage": "managing your own sign-in",
   "accounts.read": "reading accounts",
-  "accounts.suspend": "suspending accounts",
+  "accounts.suspend": "putting accounts on hold",
   "accounts.reset_link.send": "sending password reset links",
   "accounts.edit": "changing accounts",
   "accounts.delete": "deleting accounts",
   "moderation.read": "reading held accounts and the moderation log",
-  "moderation.lift": "lifting suspensions",
+  "moderation.lift": "lifting holds",
   "support.read": "reading support tickets",
   "support.write": "answering and handling support tickets",
   "finance.read": "reading donations and finances",
@@ -158,6 +158,7 @@ export const PAGE_PERMISSIONS: Record<string, AdminPermission> = {
   "/admin/accounts/search": "search.use",
   "/admin/accounts/held": "moderation.read",
   "/admin/accounts/moderation": "moderation.read",
+  "/admin/accounts/[userId]": "accounts.read",
   "/admin/users": "accounts.read",
 
   "/admin/support": "support.read",
