@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { prismaMock, resetPrismaMock } from "../helpers/prisma-mock";
+import { prismaMock, resetPrismaMock, runMemberTransactions } from "../helpers/prisma-mock";
 
 const requireAdminMock = vi.fn();
 const verifyAdminCredentialsMock = vi.fn();
@@ -58,7 +58,15 @@ beforeEach(() => {
   eraseAccountRecordsMock.mockReset();
   eraseAccountRecordsMock.mockResolvedValue({ supportTickets: 1 });
   rateLimitMock.mockResolvedValue({ ok: true, remaining: 10, resetAt: Date.now() + 60_000 });
-  requireAdminMock.mockResolvedValue({ username: "admin", signedInAt: Date.now() });
+  requireAdminMock.mockResolvedValue({
+    id: "admin-1",
+    email: "marcus@example.com",
+    name: "Marcus Bryan",
+    role: "ADMIN",
+    username: "admin",
+    signedInAt: Date.now(),
+  });
+  runMemberTransactions();
   verifyAdminCredentialsMock.mockReturnValue(true);
 });
 
@@ -153,6 +161,18 @@ describe("DELETE /api/admin/users/[id]", () => {
       id: "u1",
       email: "u@example.com",
       avatarMediaId: "m1",
+    });
+    // And one row in the moderation log, in the same transaction, with nobody's name but the
+    // admin's.
+    expect(prismaMock.memberAction.create).toHaveBeenCalledWith({
+      data: {
+        userId: "u1",
+        kind: "deleted",
+        reason: null,
+        note: null,
+        adminId: "admin-1",
+        adminName: "Marcus Bryan",
+      },
     });
     expect(writeAuditMock).toHaveBeenCalledTimes(1);
     const auditArg = writeAuditMock.mock.calls[0][0] as Record<string, unknown>;

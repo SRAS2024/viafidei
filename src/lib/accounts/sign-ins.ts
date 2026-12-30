@@ -116,6 +116,8 @@ export type MemberDoors = {
   /** The door the account was made at, when known. */
   signedUpAt: SignInDoor | null;
   lastSignInAt: Date | null;
+  /** The door of that last sign-in. */
+  lastSignInDoor: SignInDoor | null;
 };
 
 const NO_DOORS: MemberDoors = {
@@ -125,6 +127,7 @@ const NO_DOORS: MemberDoors = {
   app: false,
   signedUpAt: null,
   lastSignInAt: null,
+  lastSignInDoor: null,
 };
 
 /** The doors of each of these accounts (one query). Every id asked for is in the answer. */
@@ -143,7 +146,10 @@ export async function doorsForMembers(userIds: string[]): Promise<Map<string, Me
     if (row.door !== "website") member.app = true;
     if (row.kind === "sign-up") member.signedUpAt = row.door;
     const last = row._max.at;
-    if (last && (!member.lastSignInAt || last > member.lastSignInAt)) member.lastSignInAt = last;
+    if (last && (!member.lastSignInAt || last > member.lastSignInAt)) {
+      member.lastSignInAt = last;
+      member.lastSignInDoor = row.door;
+    }
   }
   return doors;
 }
@@ -154,6 +160,16 @@ export function doorsInWords(doors: Pick<MemberDoors, "website" | "app">): strin
   if (doors.website) return "Website";
   if (doors.app) return "App";
   return "Not known";
+}
+
+/** Each door by its own name: "Website and Android app". "App" when it is not known which. */
+export function usesInWords(doors: Pick<MemberDoors, SignInDoor | "app">): string {
+  const used: string[] = SIGN_IN_DOORS.filter((door) => doors[door]).map(
+    (door) => SIGN_IN_DOOR_LABELS[door],
+  );
+  if (doors.app && !doors.ios && !doors.android) used.push("App");
+  if (used.length === 0) return "Not known";
+  return new Intl.ListFormat("en", { type: "conjunction" }).format(used);
 }
 
 export type SignInFilter = {

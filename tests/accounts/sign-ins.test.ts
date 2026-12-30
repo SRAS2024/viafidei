@@ -92,6 +92,7 @@ describe("reading the log", () => {
       app: true,
       signedUpAt: "website",
       lastSignInAt: later,
+      lastSignInDoor: "android",
     });
     expect([...doors.values()].map(doorsInWords)).toEqual(["Website and App", "App", "Not known"]);
     expect(doorsInWords({ website: true, app: false })).toBe("Website");
