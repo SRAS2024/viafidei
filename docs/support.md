@@ -120,8 +120,8 @@ All under `/api/admin/support`, through `gateAdminApiCall` with `support.read` o
 | `POST availability`                            | `{ available: true \| false }`                                   |
 | `POST search`                                  | `{ q }`: a name, an address, a subject or a number               |
 
-A reply and a retry also answer `data: { itemId, delivery, recipient, status, statusChanged }`, so
-the page can say what became of the email (`recipient` is masked). The same `requestKey` with the
+A reply and a retry also answer `itemId`, `delivery`, `recipient` (masked), `status` and
+`statusChanged`, so the page can say what became of the email. The same `requestKey` with the
 same words is answered with what was already sent; with other words it is refused (`sent_before`).
 
 Pages read with `loadTicket`, `listTickets`, `listSpam`, `listCounts` and `ticketsForMember`.
@@ -137,8 +137,8 @@ Availability switch (`src/components/admin/support/shell/`); the ticket page is
 - The links between these pages load a whole page, so the counts are never behind.
 - On a ticket, `r` replies, `n` adds a note, `a` assigns and `s` sets the status. The keys are off
   while typing, and each admin can turn them off under "Keyboard shortcuts".
-- Drafts are saved as they are typed. Reply, note, status, assignment, spam and Availability also
-  work as plain forms without JavaScript; search and attaching files need it.
+- Drafts are saved as they are typed. The lists, Move to Spam, Not spam and Availability also work
+  without JavaScript; the rest of a ticket and the search need it.
 - Move to Spam blocks the sender, and Not spam lets them write again.
 
 ## What is kept, and what is erased

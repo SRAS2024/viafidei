@@ -227,7 +227,8 @@
 
 /* The switch that turns the single letters off, set apart from the line above it. */
 .admin .ticket-keys__switch {
-  margin-top: 0.5rem;
+  align-items: center;
+  min-height: 2.75rem;
 }
 
 .admin .ticket-keys__list {
@@ -372,6 +373,17 @@
   padding-left: 1.4rem;
 }
 
+/* Tailwind takes the markers off every list, and Safari then stops calling it one. */
+.admin .ticket-markup ul,
+.admin .ticket-aside__list,
+.admin .ticket-dialog__problems ul {
+  list-style: disc;
+}
+
+.admin .ticket-markup ol {
+  list-style: decimal;
+}
+
 .admin .ticket-markup a {
   text-decoration: underline;
   text-underline-offset: 0.15em;
@@ -388,6 +400,8 @@
   flex-wrap: wrap;
   align-items: baseline;
   gap: 0.35rem 0.6rem;
+  /* As tall as the round button beside it, so no line of the note runs under it. */
+  min-height: 2.75rem;
   padding-right: 3rem;
 }
 
@@ -726,12 +740,25 @@
   max-width: 100%;
 }
 
+.admin .ticket-dialog__input::file-selector-button {
+  min-height: 2.75rem;
+  margin-right: 0.75rem;
+  padding: 0.4rem 1rem;
+  border: 1px solid var(--control);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+
 .admin .ticket-dialog__status {
   margin-top: 0.5rem;
 }
 
 .admin .ticket-dialog__progress {
   width: 100%;
+  accent-color: var(--charcoal);
   margin-top: 0.4rem;
 }
 
@@ -831,6 +858,10 @@
 
 .admin .ticket-person__caution {
   margin-top: 0.6rem;
+}
+
+.admin .ticket-aside__part p + p {
+  margin-top: 0.5rem;
 }
 
 .admin .ticket-aside__list {

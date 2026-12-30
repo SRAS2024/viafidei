@@ -18,7 +18,7 @@ export function MixedTable({
 }) {
   return (
     <div className="admin__scroll desk-table__scroll">
-      <table className="admin__table desk-table">
+      <table className="admin__table desk-table desk-table--mixed">
         <caption>{caption}</caption>
         <thead>
           <tr>

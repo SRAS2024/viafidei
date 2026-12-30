@@ -461,6 +461,11 @@ export function TicketComposer({ ticketId, personName, drafts }: TicketComposerP
 
   function askDiscard(): void {
     if (mode === null || busy !== null) return;
+    if (uploading) {
+      // The file would land after its draft was gone, and make another.
+      setError("Wait for the files to finish uploading, then discard the draft.");
+      return;
+    }
     const hasSomething = bodies[mode].trim() !== "" || files[mode].length > 0;
     if (hasSomething) {
       after.current = "question";

@@ -15,7 +15,8 @@ import { assignmentNotice, initialsOf, latestAssignmentSentence } from "./ticket
  * An emailed ticket whose address is a member's says so, and shows nothing else of the account:
  * a From header proves nothing.
  *
- * One landmark; every part under its own level-2 heading. A Server Component.
+ * One landmark (a region: the console is all inside the site's <main>, where a complementary
+ * one does not belong); every part under its own level-2 heading. A Server Component.
  */
 
 export interface PersonSidebarProps {
@@ -72,7 +73,7 @@ export function PersonSidebar({
     ["Sent from", ticket.sourceLabel],
   ];
   return (
-    <aside className="ticket-aside" aria-label="Who wrote">
+    <section className="ticket-aside" aria-label="Who wrote">
       <div className="ticket-person">
         <div className="ticket-person__who">
           <span className="ticket-avatar" aria-hidden="true">
@@ -159,6 +160,6 @@ export function PersonSidebar({
           </p>
         )}
       </section>
-    </aside>
+    </section>
   );
 }

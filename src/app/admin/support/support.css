@@ -55,6 +55,8 @@
     grid-template-areas:
       "nav bar"
       "nav main";
+    /* A short page leaves the spare height below it, not above its title. */
+    grid-template-rows: auto 1fr;
   }
 
   .admin .desk__nav {
@@ -274,16 +276,26 @@
 
 .admin .desk-table caption {
   caption-side: top;
-  padding: 0.75rem 1rem;
+  padding: 0.75rem;
   border-bottom: 1px solid var(--hairline);
   color: var(--ink-muted);
   font-size: var(--step--1);
   text-align: left;
 }
 
+.admin .desk-table th,
+.admin .desk-table td {
+  padding-inline: 0.75rem;
+}
+
+.admin .desk-table thead th {
+  vertical-align: bottom;
+  white-space: normal;
+}
+
 /* The row's header is the ticket itself, not a column label. */
 .admin .desk-table tbody th[scope="row"] {
-  min-width: 13rem;
+  min-width: 11rem;
   color: var(--ink);
   font-weight: 600;
   letter-spacing: 0;
@@ -291,8 +303,32 @@
   white-space: normal;
 }
 
+.admin .desk-table tr:last-child th[scope="row"] {
+  border-bottom: 0;
+}
+
+/* The whole cell is the way into the ticket. */
 .admin .desk-table__ticket {
+  display: block;
+  margin: -0.75rem;
+  padding: 0.75rem;
   color: var(--ink);
+}
+
+/* Inside the cell, or the edge of the table would cut the ring. */
+.admin .desk-table__ticket:focus-visible {
+  outline-offset: -3px;
+}
+
+/* Spam and what a search found: the first column holds the number alone. */
+.admin .desk-table--mixed tbody th[scope="row"] {
+  min-width: 5rem;
+}
+
+.admin .desk-table--mixed .desk-table__preview {
+  max-width: 20rem;
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 
 .admin .desk-table__number {
@@ -312,14 +348,10 @@
 /* One line, cut with an ellipsis; the whole of it is still read aloud. */
 .admin .desk-table__preview {
   display: block;
-  max-width: 20rem;
+  max-width: 12rem;
   overflow: hidden;
   color: var(--ink-muted);
   text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.admin .desk-table td time {
   white-space: nowrap;
 }
 
@@ -498,5 +530,6 @@
 }
 
 .admin .desk-table__contact {
+  min-width: 14rem;
   overflow-wrap: anywhere;
 }
