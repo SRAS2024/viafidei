@@ -2,8 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { Pager } from "@/components/admin/accounts/Pager";
+import { ResultsHeading } from "@/components/admin/accounts/ResultsHeading";
 import { SignInTable } from "@/components/admin/accounts/SignInTable";
 import { ZoneField } from "@/components/admin/accounts/ZoneField";
+import { PageMessage } from "@/components/admin/PageMessage";
 import { findMember } from "@/lib/accounts/members";
 import {
   isSignInDoor,
@@ -63,7 +65,8 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
 /** Every sign-up and sign-in of a member, and the door it came through, the newest first. */
 export default async function AdminSignInsPage({ searchParams }: Props) {
   await requireAdminPage("accounts.read");
-  const asked = read(await searchParams);
+  const query = await searchParams;
+  const asked = read(query);
   const { door, kind, from, to, zone } = asked;
   const now = new Date();
   const member = asked.account ? await findMember(asked.account) : null;
@@ -121,6 +124,7 @@ export default async function AdminSignInsPage({ searchParams }: Props) {
 
       <form method="get" className="admin__form admin__form--inline" role="search">
         {member ? <input type="hidden" name="account" value={member.id} /> : null}
+        <input type="hidden" name="fresh" value="1" />
         <div className="admin__form-row">
           <div>
             <label htmlFor="sign-ins-door">On</label>
@@ -170,9 +174,9 @@ export default async function AdminSignInsPage({ searchParams }: Props) {
           </div>
         </div>
         {backwards ? (
-          <p className="admin__error" id="sign-ins-backwards">
-            The last day is before the first day.
-          </p>
+          <div id="sign-ins-backwards">
+            <PageMessage tone="problem">The last day is before the first day.</PageMessage>
+          </div>
         ) : null}
         <ZoneField hintId="sign-ins-days" />
         <div className="admin__actions">
@@ -194,19 +198,21 @@ export default async function AdminSignInsPage({ searchParams }: Props) {
         </div>
       </form>
 
-      <section className="admin__section" aria-labelledby="sign-ins-list">
-        <h2 id="sign-ins-list">
-          {filtered ? "Found" : "All of them"}: {total.toLocaleString("en-US")}
-        </h2>
-        {rows.length === 0 ? (
-          <p className="admin__empty">
-            {filtered || member ? "Nothing matches." : "Nobody has signed in yet."}
-          </p>
-        ) : (
-          <SignInTable rows={rows} caption="Sign-ups and sign-ins, the newest first" now={now} />
-        )}
-        <Pager page={window.page} pageCount={window.pageCount} href={hrefFor} />
-      </section>
+      {backwards ? null : (
+        <section className="admin__section" aria-labelledby="sign-ins-list">
+          <ResultsHeading id="sign-ins-list" fresh={query.fresh}>
+            {filtered ? "Found" : "All of them"}: {total.toLocaleString("en-US")}
+          </ResultsHeading>
+          {rows.length === 0 ? (
+            <p className="admin__empty">
+              {filtered || member ? "Nothing matches." : "Nobody has signed in yet."}
+            </p>
+          ) : (
+            <SignInTable rows={rows} caption="Sign-ups and sign-ins, the newest first" now={now} />
+          )}
+          <Pager page={window.page} pageCount={window.pageCount} href={hrefFor} />
+        </section>
+      )}
     </div>
   );
 }

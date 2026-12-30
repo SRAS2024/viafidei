@@ -42,15 +42,14 @@ export function SignInTable({
               </th>
               {who ? (
                 <td>
-                  <Link href={`/admin/accounts/${row.member.id}`}>
+                  <Link href={`/admin/accounts/${row.member.id}`} className="admin-accounts__link">
                     {memberName(row.member) || row.member.email}
                   </Link>
-                  <br />
-                  <span className="small">{row.member.email}</span>
+                  <span className="small admin-accounts__address">{row.member.email}</span>
                 </td>
               ) : null}
-              <td>{SIGN_IN_KIND_LABELS[row.kind]}</td>
-              <td>{SIGN_IN_DOOR_LABELS[row.door]}</td>
+              <td className="admin-accounts__short">{SIGN_IN_KIND_LABELS[row.kind]}</td>
+              <td className="admin-accounts__short">{SIGN_IN_DOOR_LABELS[row.door]}</td>
               <td>{row.deviceLabel ?? "Not known"}</td>
               <td>{row.appVersion ?? (row.door === "website" ? "None" : "Not known")}</td>
             </tr>

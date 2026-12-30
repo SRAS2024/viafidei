@@ -22,7 +22,7 @@ export function HoldForm({
   const refused = "hold-refused";
   const about = (code: string) => (refusal?.code === code ? refused : undefined);
   return (
-    <>
+    <div className="admin-accounts__stack">
       <p className="small">
         A hold signs {name} out everywhere, on the website and in the apps. Until it is lifted they
         cannot sign in, and are told to write to {SUPPORT_ADDRESS}. Nothing they saved is removed,
@@ -70,6 +70,6 @@ export function HoldForm({
           </button>
         </div>
       </form>
-    </>
+    </div>
   );
 }

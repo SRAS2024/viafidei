@@ -14,6 +14,7 @@ import { openSearch } from "@/lib/admin/search-token";
 import { pageParam } from "@/lib/support/pagination";
 import { MemberTable } from "./MemberTable";
 import { Pager } from "./Pager";
+import { ResultsHeading } from "./ResultsHeading";
 
 /**
  * All accounts and Search: the same box, the same filters, the same table. All accounts shows
@@ -26,7 +27,7 @@ export type MemberListQuery = {
   page?: One;
   /** What was searched for, sealed (src/lib/admin/search-token.ts). */
   find?: One;
-  /** Straight from the search box: say what was found. Links to the filters leave it out. */
+  /** Straight from the search box or the page links: the focus lands on the list (ResultsHeading). */
   fresh?: One;
   done?: One;
   problem?: One;
@@ -72,14 +73,6 @@ function heading(show: MemberShow, words: string | null): string {
   return show === "all" ? `F${found}` : `${MEMBER_SHOW_LABELS[show]}, f${found}`;
 }
 
-function foundSentence(show: MemberShow, words: string, count: number): string {
-  const found =
-    count === 0
-      ? `no account matches “${words}”.`
-      : `${count.toLocaleString("en-US")} ${count === 1 ? "account" : "accounts"} found for “${words}”.`;
-  return show === "all" ? found.replace(/^n/, "N") : `${MEMBER_SHOW_LABELS[show]}: ${found}`;
-}
-
 export async function MemberList({ path, query }: { path: ListPage; query: MemberListQuery }) {
   const { show, page, words, token, lost } = readMemberQuery(query);
   const onList = path === "/admin/accounts";
@@ -106,8 +99,6 @@ export async function MemberList({ path, query }: { path: ListPage; query: Membe
         <PageMessage tone="problem">{problem}</PageMessage>
       ) : done ? (
         <PageMessage>{done}</PageMessage>
-      ) : words !== null && counts && query.fresh === "1" ? (
-        <PageMessage>{foundSentence(show, words, counts[show])}</PageMessage>
       ) : null}
 
       <form method="post" action="/api/admin/accounts/search" role="search" className="admin__form">
@@ -156,9 +147,9 @@ export async function MemberList({ path, query }: { path: ListPage; query: Membe
               ))}
             </ul>
           </nav>
-          <h2 id="accounts-list">
+          <ResultsHeading id="accounts-list" fresh={query.fresh}>
             {heading(show, words)}: {counts[show].toLocaleString("en-US")}
-          </h2>
+          </ResultsHeading>
           {list.rows.length === 0 ? (
             <p className="admin__empty">{words !== null ? "Nobody matches." : EMPTY[show]}</p>
           ) : (

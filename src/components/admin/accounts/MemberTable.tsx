@@ -16,7 +16,7 @@ export function MemberTable({
 }) {
   return (
     <div className="admin__scroll" tabIndex={0} role="group" aria-label="Accounts table">
-      <table className="admin__table">
+      <table className="admin__table admin-accounts__table">
         <caption className="admin-sr">{caption}</caption>
         <thead>
           <tr>
@@ -33,10 +33,12 @@ export function MemberTable({
           {rows.map((row) => (
             <tr key={row.id}>
               <th scope="row" className="admin__row-header">
-                <Link href={`/admin/accounts/${row.id}`}>{row.name}</Link>{" "}
+                <Link href={`/admin/accounts/${row.id}`} className="admin-accounts__link">
+                  {row.name}
+                </Link>{" "}
                 {row.heldAt ? <HeldPill /> : null}
               </th>
-              <td>{row.email}</td>
+              <td className="admin-accounts__email">{row.email}</td>
               <td className="admin__when">
                 <Day at={row.joinedAt} now={now} />
               </td>

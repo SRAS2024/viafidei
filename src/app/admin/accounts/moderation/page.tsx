@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import { ActionTable } from "@/components/admin/accounts/ActionTable";
 import { Pager } from "@/components/admin/accounts/Pager";
+import { ResultsHeading } from "@/components/admin/accounts/ResultsHeading";
 import {
   isMemberActionKind,
   listMemberActions,
@@ -92,9 +93,9 @@ export default async function AdminModerationLogPage({ searchParams }: Props) {
       ) : null}
 
       <section className="admin__section" aria-labelledby="moderation-list">
-        <h2 id="moderation-list">
+        <ResultsHeading id="moderation-list" fresh={query.fresh}>
           {kind ? MEMBER_ACTION_LABELS[kind] : "Everything"}: {total.toLocaleString("en-US")}
-        </h2>
+        </ResultsHeading>
         {rows.length === 0 ? (
           <p className="admin__empty">Nothing recorded.</p>
         ) : (

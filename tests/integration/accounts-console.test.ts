@@ -90,6 +90,8 @@ const rowsOf = (scope: ParentNode, table = "table") =>
 const headings = (page: Document) => [...page.querySelectorAll("h1, h2")].map(text);
 const pagesOf = (page: Document) =>
   [...page.querySelectorAll('nav[aria-label="Pages"] > *')].map(text);
+/** The heading that takes the focus as the page loads. */
+const landing = (page: Document) => text(page.querySelector('h2[tabindex="-1"]'));
 const section = (page: Document, heading: string) =>
   [...page.querySelectorAll("section")].find((one) => text(one.querySelector("h2")) === heading)!;
 
@@ -208,18 +210,13 @@ describe("All accounts", () => {
     expect(rowsOf(page).map((row) => row[0])).toEqual(names.map((name) => `${name} ${FAMILY}`));
     const tab = page.querySelector('nav [aria-current="page"]');
     expect(text(tab)).toMatch(new RegExp(` ${names.length}$`));
-    expect(text(page.querySelector(".admin__notice"))).toBe(
-      names.length === 0
-        ? `${text(tab)!.replace(/ 0$/, "")}: no account matches “${FAMILY}”.`
-        : `${text(tab)!.replace(/ \d+$/, "")}: ${names.length} ${
-            names.length === 1 ? "account" : "accounts"
-          } found for “${FAMILY}”.`,
-    );
-    // The search goes along to the other filters, and is not announced there a second time.
+    // The focus lands on what was found, and on no other filter's page after that.
+    const label = text(tab)!.replace(/ \d+$/, "");
+    expect(landing(page)).toBe(`${label}, found for “${FAMILY}”: ${names.length}`);
     for (const link of page.querySelectorAll('nav[aria-label="Which accounts"] a')) {
       const to = Object.fromEntries(new URL(link.getAttribute("href")!, "http://x").searchParams);
       expect(to.find).toBe(query.find);
-      expect((await accounts(to)).querySelector(".admin__notice")).toBeNull();
+      expect(landing(await accounts(to))).toBeUndefined();
     }
     if (names.length === 0)
       expect(text(page.querySelector(".admin__empty"))).toBe("Nobody matches.");
@@ -306,11 +303,9 @@ describe("Search", () => {
     );
 
     const found = await open(async () => SearchPage(asked(await find(`Emma ${FAMILY}`))));
-    expect(text(found.querySelector(".admin__notice"))).toBe(
-      `1 account found for “Emma ${FAMILY}”.`,
-    );
+    expect(landing(found)).toBe(`Found for “Emma ${FAMILY}”: 1`);
     const none = await open(async () => SearchPage(asked(await find("Nobody at all"))));
-    expect(text(none.querySelector(".admin__notice"))).toBe("No account matches “Nobody at all”.");
+    expect(landing(none)).toBe("Found for “Nobody at all”: 0");
     expect(text(none.querySelector(".admin__empty"))).toBe("Nobody matches.");
   });
 
@@ -396,8 +391,10 @@ describe("Sign-ins", () => {
     const page = await signIns(query);
     const next = page.querySelector('nav[aria-label="Pages"] a')!.getAttribute("href")!;
     const params = Object.fromEntries(new URL(next, "http://x").searchParams);
-    expect(params).toEqual({ ...query, zone: "UTC", page: "2" });
-    expect(rowsOf(await signIns(params))).toHaveLength(10);
+    expect(params).toEqual({ ...query, zone: "UTC", page: "2", fresh: "1" });
+    const second = await signIns(params);
+    expect(rowsOf(second)).toHaveLength(10);
+    expect(landing(second)).toBe("Found: 60");
   });
 });
 

@@ -39,7 +39,12 @@ export function ActionTable({
               {whom ? (
                 <td>
                   {row.member.name !== null ? (
-                    <Link href={`/admin/accounts/${row.member.id}`}>{row.member.name}</Link>
+                    <Link
+                      href={`/admin/accounts/${row.member.id}`}
+                      className="admin-accounts__link"
+                    >
+                      {row.member.name}
+                    </Link>
                   ) : (
                     <>
                       A deleted account

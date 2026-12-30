@@ -69,7 +69,9 @@ export default async function AdminAccountPage({
   return (
     <div className="admin__page">
       <p className="admin__crumb">
-        <Link href="/admin/accounts">All accounts</Link>
+        <Link href="/admin/accounts" className="admin-accounts__link">
+          All accounts
+        </Link>
       </p>
       <div className="admin__page-head">
         <h1 className="admin__title">
@@ -83,7 +85,7 @@ export default async function AdminAccountPage({
       ) : null}
 
       <dl className="admin__facts">
-        <div>
+        <div className="admin-accounts__wide">
           <dt>Email</dt>
           <dd>
             {member.email}
@@ -123,7 +125,7 @@ export default async function AdminAccountPage({
           <dt>Language</dt>
           <dd>{languageName(member.language)}</dd>
         </div>
-        <div>
+        <div className="admin-accounts__wide">
           <dt>Account ID</dt>
           <dd>
             <span className="admin__code">{member.id}</span>
@@ -134,16 +136,18 @@ export default async function AdminAccountPage({
       {member.heldAt ? (
         <section className="admin__section" aria-labelledby="account-held">
           <h2 id="account-held">On hold</h2>
-          <p>
-            Held since <When at={member.heldAt} now={now} />
-            {hold ? ` by ${hold.adminName}. ${hold.reason ?? "No reason recorded"}.` : "."}
-          </p>
-          {hold?.note ? <p className="admin__note">{hold.note}</p> : null}
-          {may("moderation.lift") ? (
-            <LiftForm userId={member.id} name={member.name} refusal={refusal("lift")} />
-          ) : (
-            <p className="small">{refusalFor(admin.role, "moderation.lift")}</p>
-          )}
+          <div className="admin-accounts__stack">
+            <p>
+              Held since <When at={member.heldAt} now={now} />
+              {hold ? ` by ${hold.adminName}. ${hold.reason ?? "No reason recorded"}.` : "."}
+            </p>
+            {hold?.note ? <p className="admin__note">{hold.note}</p> : null}
+            {may("moderation.lift") ? (
+              <LiftForm userId={member.id} name={member.name} refusal={refusal("lift")} />
+            ) : (
+              <p className="small">{refusalFor(admin.role, "moderation.lift")}</p>
+            )}
+          </div>
         </section>
       ) : null}
 

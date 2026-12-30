@@ -18,6 +18,7 @@ import { LiftForm } from "@/components/admin/accounts/LiftForm";
 import { MemberTable } from "@/components/admin/accounts/MemberTable";
 import { OpenSessions } from "@/components/admin/accounts/OpenSessions";
 import { Pager } from "@/components/admin/accounts/Pager";
+import { ResultsHeading } from "@/components/admin/accounts/ResultsHeading";
 import { HOLD_REASONS } from "@/lib/accounts/member-actions";
 import type { MemberRow, OpenSession } from "@/lib/accounts/members";
 import { problemSentence, type AccountProblem, type Refusal } from "@/lib/accounts/outcomes";
@@ -257,13 +258,40 @@ describe("the table of accounts", () => {
   });
 });
 
+describe("the heading over a list", () => {
+  it("takes the focus on the way in from a search, a filter or a page link, and only then", () => {
+    const { unmount } = render(
+      <ResultsHeading id="found" fresh="1">
+        Found: 3
+      </ResultsHeading>,
+    );
+    expect(screen.getByRole("heading", { level: 2, name: "Found: 3" })).toHaveFocus();
+    unmount();
+    render(
+      <ResultsHeading id="found" fresh={undefined}>
+        Found: 3
+      </ResultsHeading>,
+    );
+    const heading = screen.getByRole("heading", { level: 2, name: "Found: 3" });
+    expect(heading).not.toHaveFocus();
+    expect(heading).not.toHaveAttribute("tabindex");
+  });
+});
+
 describe("the pages of a list", () => {
   it("names both ways, and is not there for one page", () => {
     const href = (page: number) => `/admin/accounts?page=${page}`;
     const { container, rerender } = render(<Pager page={2} pageCount={3} href={href} />);
     expect(screen.getByRole("navigation", { name: "Pages" })).toHaveTextContent("Page 2 of 3.");
-    expect(screen.getByRole("link", { name: "Previous page" })).toHaveAttribute("href", href(1));
-    expect(screen.getByRole("link", { name: "Next page" })).toHaveAttribute("href", href(3));
+    // Each lands on the heading over the list.
+    expect(screen.getByRole("link", { name: "Previous page" })).toHaveAttribute(
+      "href",
+      `${href(1)}&fresh=1`,
+    );
+    expect(screen.getByRole("link", { name: "Next page" })).toHaveAttribute(
+      "href",
+      `${href(3)}&fresh=1`,
+    );
     rerender(<Pager page={1} pageCount={1} href={href} />);
     expect(container).toBeEmptyDOMElement();
   });

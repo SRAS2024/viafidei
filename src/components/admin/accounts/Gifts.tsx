@@ -25,7 +25,7 @@ export async function Gifts({ email, now }: { email: string; now: Date }) {
   }
   const usd = (cents: number) => formatUsd(cents, "en-US");
   return (
-    <>
+    <div className="admin-accounts__stack">
       <p className="small">
         Found by the email address given for the receipt. A donation without a receipt is not here.
       </p>
@@ -59,6 +59,6 @@ export async function Gifts({ email, now }: { email: string; now: Date }) {
       {found.length > GIFTS_SHOWN ? (
         <p className="small">Only the latest {GIFTS_SHOWN} are here.</p>
       ) : null}
-    </>
+    </div>
   );
 }

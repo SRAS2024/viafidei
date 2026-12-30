@@ -78,43 +78,48 @@ export default async function AdminHeldAccountsPage({
                 aria-labelledby={`held-${member.id}`}
               >
                 <h3 id={`held-${member.id}`}>
-                  <Link href={`/admin/accounts/${member.id}`}>{member.name}</Link> <HeldPill />
+                  <Link href={`/admin/accounts/${member.id}`} className="admin-accounts__link">
+                    {member.name}
+                  </Link>{" "}
+                  <HeldPill />
                 </h3>
-                <dl className="admin__facts">
-                  <div>
-                    <dt>Held since</dt>
-                    <dd>
-                      <When at={member.heldAt} now={now} />
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>Held by</dt>
-                    <dd>{hold?.adminName ?? "Not recorded"}</dd>
-                  </div>
-                  <div>
-                    <dt>Reason</dt>
-                    <dd>{hold?.reason ?? "Not recorded"}</dd>
-                  </div>
-                  <div>
-                    <dt>Email</dt>
-                    <dd>{member.email}</dd>
-                  </div>
-                  <div>
-                    <dt>Uses</dt>
-                    <dd>{member.uses}</dd>
-                  </div>
-                </dl>
-                {hold?.note ? <p className="admin__note">{hold.note}</p> : null}
-                {mayLift ? (
-                  <LiftForm
-                    userId={member.id}
-                    name={member.name}
-                    refusal={refusalOf(member.id)}
-                    from="held"
-                  />
-                ) : (
-                  <p className="small">{refusalFor(admin.role, "moderation.lift")}</p>
-                )}
+                <div className="admin-accounts__stack">
+                  <dl className="admin__facts">
+                    <div>
+                      <dt>Held since</dt>
+                      <dd>
+                        <When at={member.heldAt} now={now} />
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>Held by</dt>
+                      <dd>{hold?.adminName ?? "Not recorded"}</dd>
+                    </div>
+                    <div>
+                      <dt>Reason</dt>
+                      <dd>{hold?.reason ?? "Not recorded"}</dd>
+                    </div>
+                    <div className="admin-accounts__wide">
+                      <dt>Email</dt>
+                      <dd>{member.email}</dd>
+                    </div>
+                    <div>
+                      <dt>Uses</dt>
+                      <dd>{member.uses}</dd>
+                    </div>
+                  </dl>
+                  {hold?.note ? <p className="admin__note">{hold.note}</p> : null}
+                  {mayLift ? (
+                    <LiftForm
+                      userId={member.id}
+                      name={member.name}
+                      refusal={refusalOf(member.id)}
+                      from="held"
+                    />
+                  ) : (
+                    <p className="small">{refusalFor(admin.role, "moderation.lift")}</p>
+                  )}
+                </div>
               </article>
             );
           })

@@ -40,6 +40,7 @@ export async function SupportHistory({
                   <Link
                     href={ticket.href}
                     aria-label={ticketLinkName(ticket.label, ticket.subject)}
+                    className="admin-accounts__link"
                   >
                     {ticket.label}
                   </Link>
