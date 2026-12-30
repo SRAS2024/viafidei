@@ -1709,13 +1709,14 @@ enough: an empty checkbox, **"I Agree with Terms & Conditions"**, whose words ar
 
 ```jsonc
 {
-  "version": "2026-12-12", "effectiveDate": "2026-12-12",
+  "version": "2026-12-30", "effectiveDate": "2026-12-30",
   "sha256": "…64 hex…",            // of the governing English text: what an acceptance names
   "locale": "en", "requestedLocale": "en", "translated": false,
   "shownSha256": "…",              // of the text shown (the language's own, else the English)
   "title": "Via Fidei Agreement", "material": true, // true: everyone accepts it again
   "changeSummary": "…",            // what changed, in one line, in the language of the text shown; or null
   "changes": [                     // since 1.4: every version so far, newest first, in the same language
+    { "version": "2026-12-30", "effectiveDate": "2026-12-30", "material": true, "changeSummary": "…" },
     { "version": "2026-12-12", "effectiveDate": "2026-12-12", "material": true, "changeSummary": "…" },
     { "version": "2026-12-06", "effectiveDate": "2026-12-06", "material": false, "changeSummary": "…" },
     { "version": "2026-12-04", "effectiveDate": "2026-12-04", "material": true, "changeSummary": null }
