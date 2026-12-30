@@ -35,7 +35,7 @@ export default async function QADashboard({
         </Link>
       </header>
 
-      <div className="admin__scroll">
+      <div className="admin__scroll" tabIndex={0} role="group" aria-label="QA results table">
         <table className="admin__table">
           <thead>
             <tr>

@@ -75,7 +75,7 @@ export default async function ChecklistItemDetail({ params }: { params: Promise<
             No citations yet. Add at least one before approving for build.
           </p>
         ) : (
-          <div className="admin__scroll">
+          <div className="admin__scroll" tabIndex={0} role="group" aria-label="Citations table">
             <table className="admin__table">
               <thead>
                 <tr>
@@ -93,7 +93,7 @@ export default async function ChecklistItemDetail({ params }: { params: Promise<
                       </a>
                     </td>
                     <td>{c.authorityLevel}</td>
-                    <td>{c.validated ? "✓" : <span className="text-amber-600">pending</span>}</td>
+                    <td>{c.validated ? "✓" : "pending"}</td>
                   </tr>
                 ))}
               </tbody>
@@ -107,7 +107,7 @@ export default async function ChecklistItemDetail({ params }: { params: Promise<
         {item.buildJobs.length === 0 ? (
           <p className="mt-2 text-sm text-ink-soft">No build jobs yet.</p>
         ) : (
-          <div className="admin__scroll">
+          <div className="admin__scroll" tabIndex={0} role="group" aria-label="Build jobs table">
             <table className="admin__table">
               <thead>
                 <tr>

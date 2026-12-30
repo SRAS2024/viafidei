@@ -36,41 +36,48 @@ export default async function BannedDevicesPage() {
             No banned devices.
           </p>
         ) : (
-          <table className="admin__table" data-testid="banned-devices-table">
-            <thead>
-              <tr>
-                <th scope="col">Device credential ID</th>
-                <th scope="col">Ban reason</th>
-                <th scope="col">First seen</th>
-                <th scope="col">Last seen</th>
-                <th scope="col">City</th>
-                <th scope="col">Region</th>
-                <th scope="col">Country</th>
-                <th scope="col">User agent</th>
-                <th scope="col">Security event</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((row) => (
-                <tr key={row.id} data-testid={`banned-device-row-${row.id}`}>
-                  <td>{row.deviceCredentialHash.slice(0, 12)}…</td>
-                  <td>{row.banReason}</td>
-                  <td>{row.firstSeenAt.toISOString()}</td>
-                  <td>{row.lastSeenAt.toISOString()}</td>
-                  <td data-testid="banned-device-city">{row.originatingCity ?? "—"}</td>
-                  <td data-testid="banned-device-region">{row.originatingRegion ?? "—"}</td>
-                  <td data-testid="banned-device-country">{row.originatingCountry ?? "—"}</td>
-                  <td
-                    data-testid="banned-device-user-agent"
-                    title={row.originatingUserAgent ?? undefined}
-                  >
-                    {userAgentSummary(row.originatingUserAgent)}
-                  </td>
-                  <td>{row.securityEventId ? row.securityEventId.slice(0, 12) + "…" : "—"}</td>
+          <div
+            className="admin__scroll"
+            tabIndex={0}
+            role="group"
+            aria-label="Banned devices table"
+          >
+            <table className="admin__table" data-testid="banned-devices-table">
+              <thead>
+                <tr>
+                  <th scope="col">Device credential ID</th>
+                  <th scope="col">Ban reason</th>
+                  <th scope="col">First seen</th>
+                  <th scope="col">Last seen</th>
+                  <th scope="col">City</th>
+                  <th scope="col">Region</th>
+                  <th scope="col">Country</th>
+                  <th scope="col">User agent</th>
+                  <th scope="col">Security event</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {rows.map((row) => (
+                  <tr key={row.id} data-testid={`banned-device-row-${row.id}`}>
+                    <td>{row.deviceCredentialHash.slice(0, 12)}…</td>
+                    <td>{row.banReason}</td>
+                    <td>{row.firstSeenAt.toISOString()}</td>
+                    <td>{row.lastSeenAt.toISOString()}</td>
+                    <td data-testid="banned-device-city">{row.originatingCity ?? "—"}</td>
+                    <td data-testid="banned-device-region">{row.originatingRegion ?? "—"}</td>
+                    <td data-testid="banned-device-country">{row.originatingCountry ?? "—"}</td>
+                    <td
+                      data-testid="banned-device-user-agent"
+                      title={row.originatingUserAgent ?? undefined}
+                    >
+                      {userAgentSummary(row.originatingUserAgent)}
+                    </td>
+                    <td>{row.securityEventId ? row.securityEventId.slice(0, 12) + "…" : "—"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
         <p
           className="mt-6 text-[0.85rem] text-ink-soft"

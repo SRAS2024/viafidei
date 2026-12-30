@@ -32,7 +32,7 @@ export default async function JanitorEditsPage() {
         </div>
       </header>
 
-      <div className="admin__scroll">
+      <div className="admin__scroll" tabIndex={0} role="group" aria-label="Suggested edits table">
         <table className="admin__table">
           <thead>
             <tr>

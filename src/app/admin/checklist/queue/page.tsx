@@ -38,7 +38,7 @@ export default async function WorkerQueuePage() {
         </Link>
       </header>
 
-      <div className="admin__scroll">
+      <div className="admin__scroll" tabIndex={0} role="group" aria-label="Build queue table">
         <table className="admin__table">
           <thead>
             <tr>
