@@ -44,15 +44,68 @@ function fontFaces(): string {
 const SANS = `"Via Sans","Via Sans Ext","Via Sans Vietnamese"`;
 
 function cardHtml(): string {
-  const crucifix = dataUrl("public/crucifix-logo.png", "image/png");
-  return `<!doctype html><meta charset="utf-8"><style>${fontFaces()}
-  *{margin:0;box-sizing:border-box}
-  body{width:1200px;height:630px;background:${PAPER};color:${INK};font-family:"Via Serif";
-    display:flex;align-items:center;justify-content:center;gap:64px;-webkit-font-smoothing:antialiased}
-  img{height:432px;width:auto;display:block}
-  .name{font-size:190px;font-weight:500;line-height:1;letter-spacing:-0.01em;white-space:nowrap}
-  .way{font-size:82px;font-weight:500;line-height:1;margin-top:26px;white-space:nowrap}
-  </style><img src="${crucifix}" alt=""><div><div class="name">Via Fidei</div><div class="way">The Way of Faith</div></div>`;
+  return `<!doctype html><meta charset="utf-8"><style>${fontFaces()}*{margin:0}canvas{display:block}</style>
+  <canvas width="1200" height="630"></canvas><img src="${dataUrl("public/crucifix-logo.png", "image/png")}" alt="" hidden>`;
+}
+
+/**
+ * Draws the card in the page, lined up by the ink and not by the boxes: a letter's box is wider
+ * than the letter, so boxes that line up leave edges that do not. "Via Fidei" and "The Way of
+ * Faith" begin and end on the same two verticals, the margins at the left and the right are
+ * equal, and the crucifix and the words share the card's middle (owner, 2026-12-31).
+ */
+async function drawCard({ paper, ink }: { paper: string; ink: string }): Promise<void> {
+  const [width, height] = [1200, 630];
+  const [crossHeight, gap, nameSize, lineGap] = [432, 64, 190, 130];
+  const canvas = document.querySelector("canvas")!;
+  const context = canvas.getContext("2d")!;
+  const letters = (text: string, size: number, spacing = 0) => {
+    context.font = `500 ${size}px "Via Serif"`;
+    context.letterSpacing = `${spacing}px`;
+    const box = context.measureText(text);
+    return {
+      left: -box.actualBoundingBoxLeft,
+      width: box.actualBoundingBoxRight + box.actualBoundingBoxLeft,
+      top: box.actualBoundingBoxAscent,
+    };
+  };
+  await document.fonts.load(`500 ${nameSize}px "Via Serif"`);
+  const cross = document.querySelector("img")!;
+  await cross.decode();
+
+  // The crucifix without the clear margin of its file.
+  const probe = document.createElement("canvas");
+  [probe.width, probe.height] = [cross.naturalWidth, cross.naturalHeight];
+  const probed = probe.getContext("2d")!;
+  probed.drawImage(cross, 0, 0);
+  const { data } = probed.getImageData(0, 0, probe.width, probe.height);
+  let [x0, y0, x1, y1] = [probe.width, probe.height, 0, 0];
+  for (let y = 0; y < probe.height; y += 1)
+    for (let x = 0; x < probe.width; x += 1)
+      if (data[(y * probe.width + x) * 4 + 3]! > 40) {
+        [x0, y0] = [Math.min(x0, x), Math.min(y0, y)];
+        [x1, y1] = [Math.max(x1, x + 1), Math.max(y1, y + 1)];
+      }
+  const crossWidth = ((x1 - x0) * crossHeight) / (y1 - y0);
+
+  const name = letters("Via Fidei", nameSize, -0.01 * nameSize);
+  const waySize = (100 * name.width) / letters("The Way of Faith", 100).width;
+  const start = (width - crossWidth - gap - name.width) / 2;
+  const words = start + crossWidth + gap;
+  // From the top of the V to the line "The Way of Faith" stands on.
+  const capital = letters("V", nameSize).top;
+  const first = (height - capital - lineGap) / 2 + capital;
+
+  context.fillStyle = paper;
+  context.fillRect(0, 0, width, height);
+  context.imageSmoothingQuality = "high";
+  const crossTop = (height - crossHeight) / 2;
+  context.drawImage(cross, x0, y0, x1 - x0, y1 - y0, start, crossTop, crossWidth, crossHeight);
+  context.fillStyle = ink;
+  const write = (text: string, size: number, spacing: number, baseline: number) =>
+    context.fillText(text, words - letters(text, size, spacing).left, baseline);
+  write("Via Fidei", nameSize, -0.01 * nameSize, first);
+  write("The Way of Faith", waySize, 0, first + lineGap);
 }
 
 const STORES = [
@@ -89,7 +142,9 @@ async function main(): Promise<void> {
   try {
     const card = await browser.newPage({ viewport: { width: 1200, height: 630 } });
     await card.setContent(cardHtml());
-    await card.evaluate(() => document.fonts.ready);
+    // tsx keeps a function's name with a helper of its own, which the page does not have.
+    await card.evaluate("globalThis.__name = (named) => named");
+    await card.evaluate(drawCard, { paper: PAPER, ink: INK });
     await card.screenshot({ path: path.join(ROOT, "public/download/via-fidei-share-card.png") });
 
     const page = await browser.newPage({

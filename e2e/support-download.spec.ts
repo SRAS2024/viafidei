@@ -143,7 +143,7 @@ test.describe("Download", () => {
     expect(await meta('meta[name="twitter:title"]')).toBe("Via Fidei");
     expect(await meta('meta[name="twitter:card"]')).toBe("summary_large_image");
     expect(await meta('meta[property="og:image"]')).toMatch(
-      /\/download\/via-fidei-share-card\.png$/,
+      /\/download\/via-fidei-share-card\.png\?v=\d+$/,
     );
     expect(await meta('meta[property="og:image:width"]')).toBe("1200");
     // Safari's banner is on the other pages, not on the one that is about the app.

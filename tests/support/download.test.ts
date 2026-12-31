@@ -160,7 +160,7 @@ describe("how /download unfurls", () => {
         url: path,
         images: [
           {
-            url: "/download/via-fidei-share-card.png",
+            url: "/download/via-fidei-share-card.png?v=2",
             width: 1200,
             height: 630,
             type: "image/png",
@@ -188,6 +188,36 @@ describe("how /download unfurls", () => {
     const { readFileSync } = await import("node:fs");
     const png = readFileSync("public/download/via-fidei-share-card.png");
     expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1200, 630]);
+  });
+
+  it("lines the card up by its letters: one left edge, one right edge, equal margins", async () => {
+    const { default: sharp } = await import("sharp");
+    const { data, info } = await sharp("public/download/via-fidei-share-card.png")
+      .removeAlpha()
+      .raw()
+      .toBuffer({ resolveWithObject: true });
+    const drawn = (x: number, y: number) => {
+      const at = (y * info.width + x) * info.channels;
+      return [0, 1, 2].reduce((sum, c) => sum + Math.abs(data[at + c]! - data[c]!), 0) > 150;
+    };
+    /** The first and last drawn column between two columns, over some rows. */
+    const edges = (from: number, to: number, rows: number[]) => {
+      const columns = Array.from({ length: to - from }, (_, i) => from + i).filter((x) =>
+        rows.some((y) => drawn(x, y)),
+      );
+      return { left: columns[0]!, right: columns.at(-1)! };
+    };
+    const rows = Array.from({ length: info.height }, (_, y) => y);
+    // The words begin past the arm of the cross; a clear row parts the two lines.
+    const words = 435;
+    const inked = rows.filter((y) => edges(words, info.width, [y]).left !== undefined);
+    const gap = inked.findIndex((y, i) => i > 0 && y - inked[i - 1]! > 20);
+    const name = edges(words, info.width, inked.slice(0, gap));
+    const way = edges(words, info.width, inked.slice(gap));
+    expect(Math.abs(way.left - name.left)).toBeLessThanOrEqual(1);
+    expect(Math.abs(way.right - name.right)).toBeLessThanOrEqual(1);
+    const cross = edges(0, words, rows);
+    expect(Math.abs(cross.left - (info.width - 1 - name.right))).toBeLessThanOrEqual(1);
   });
 
   it("has the app icon itself on the page, byte for byte", async () => {

@@ -10,10 +10,11 @@ export const DOWNLOAD_IMAGE = {
 
 /**
  * The share card: the crucifix at the left of "Via Fidei" and "The Way of Faith", on the
- * site's paper. Drawn by scripts/apps/draw-app-artwork.ts.
+ * site's paper. Drawn by scripts/apps/draw-app-artwork.ts. Phones and message apps keep a
+ * picture by its address: raise `v` whenever it is drawn differently.
  */
 export const DOWNLOAD_CARD = {
-  url: "/download/via-fidei-share-card.png",
+  url: "/download/via-fidei-share-card.png?v=2",
   width: 1200,
   height: 630,
 } as const;
